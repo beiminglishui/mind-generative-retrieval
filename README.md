@@ -2,38 +2,20 @@
 
 [![Offline synthetic verification](https://github.com/beiminglishui/mind-generative-retrieval/actions/workflows/ci.yml/badge.svg)](https://github.com/beiminglishui/mind-generative-retrieval/actions/workflows/ci.yml)
 
-**新闻不断进出库，推荐模型保持冻结。已有同向量 FAISS 召回时，加入生成通道后，固定的 300 个位置究竟多留下了哪些点击？**
+**已有向量召回，生成模型还能找到哪些新文章？** 在 MIND-large 的时序回放中，固定每组 300 个候选名额，比较加入生成通道前后命中的文章。
 
-项目把这个问题拆成两步。先用 RQ-VAE 把内容压成三级语义路径，让 T5 从阅读历史预测仍有活跃新闻的路径。再对同一请求分别构造五路与六路候选，逐篇追踪新命中、被挤掉的命中，以及它们在 Top-50 和 Top-10 的去向。
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/figures/retrieval-dark.png">
+  <img src="docs/figures/retrieval.png" alt="已曝光的新闻按 RQ-VAE 路径动态入库。T5 根据阅读历史在活跃路径中解码，生成候选与五路召回融合。五路及六路各保留至多 300 篇，用同一套排序器排至前 50 和前 10。" width="900">
+</picture>
+
+新文章用 RQ-VAE 编码后挂到路径倒排表，生成模型无需重训。六路组在五路结果上增加生成通道 G，两组分别融合、截断，再逐篇追踪新增和丢失的命中。
 
 **验证范围**　已实现训练、时序回放、对照实验、归因、排序和计时，并通过 CPU 合成数据端到端验证。**尚未运行 MIND-large**。独立增量是否为正、未见新闻是否受益、哪种束宽值得使用，均待真实数据检验。合成点击均匀抽样，不能据此判断推荐质量。
 
 [快速运行](#快速运行) · [实验协议](docs/data_protocol.md) · [实现导航](docs/architecture.md) · [评估定义](docs/evaluation.md) · [审查与局限](docs/review.md)
 
 ## 两条链路共用一个时间快照
-
-```mermaid
-flowchart LR
-  H[有序阅读历史] --> B[热度 / 类目 / BM25 / NRMS]
-  H --> U[用户内容向量]
-  H --> T[T5 三级路径预测]
-  U --> A[FAISS 内积检索]
-  C[活跃池快照] --> A
-  C --> B
-  C --> R[动态 Trie]
-  R --> T
-  T --> G[桶内选文 G]
-  U --> G
-  B --> P[五路 RRF]
-  A --> P
-  B --> F[六路 RRF]
-  A --> F
-  G --> F
-  P --> K[各自 Top-300]
-  F --> K
-  K --> S[共用冻结 LambdaRank]
-  S --> D[Top-50 再到 Top-10]
-```
 
 | 研究问题 | 如何验证 | 报告字段 |
 |---|---|---|
@@ -65,23 +47,14 @@ python -m pytest -q
 
 T5 读取以分隔符串联的历史路径，按三个位置做教师强制。每请求对去重后的点击目标均分权重，同路径合并时保留总权重。搜索每一步都先对**完整词表**计算 log-softmax，再仅扩展 Trie 中的活跃子节点。跨桶按路径对数概率、内容余弦、实体 Jaccard、时效性加权，桶内按文章信号选取。束宽 20、每桶 10 篇时 G 最多 200 篇，空位不补。
 
-```mermaid
-flowchart TD
-  A[秒 t 全组预测完成] --> B[统一提交曝光和点击]
-  B --> C{已有冻结特征}
-  C -->|否| E[文本编码和 RQ 量化]
-  E --> D[文章 ID 与语义路径]
-  C -->|是| D
-  D --> F{是否活跃}
-  F -->|否| G[更新路径倒排和 Trie 前缀计数]
-  G --> I[FAISS 与 BM25 增量插入]
-  F -->|是| J[刷新最近曝光与版本]
-  I --> J
-  J --> K[带版本的过期队列]
-  K --> L{时间越过左端点且版本相同}
-  L -->|是| M[移除文章并关闭空前缀]
-  L -->|否| N[保留有效状态]
-```
+同秒请求共用一份快照。下图用同一篇新闻的两次曝光，说明系统如何更新它的过期时间。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/figures/snapshot-dark.png">
+  <img src="docs/figures/snapshot.png" alt="同一秒的请求读取相同的 24 小时活跃池，全部预测结束后再写入。再次曝光使版本递增，旧版过期事件失效，只有最新版本越过窗口才移除文章。" width="900">
+</picture>
+
+首次入池时更新路径倒排、Trie、FAISS 和 BM25。重复曝光会刷新文章的有效期和版本，旧版本的过期记录会被跳过。最后一次曝光恰好满 24 小时仍在窗口内，再过一秒才移除文章并关闭空前缀。
 
 离线模式允许提前分批计算独立文章特征，入索引只发生在合法曝光提交时。训练期没出现过的合法组合可以开新桶。能挂入倒排不保证能被生成。详见[量化](docs/semantic_quantization.md)与[动态解码](docs/dynamic_index.md)。
 
@@ -101,18 +74,14 @@ g = |(F − P) ∩ T|        l = |(P − F) ∩ T|
 未见切片对总增益的贡献 = Σ(g_unseen − l_unseen) / Σ|T|
 ```
 
-```mermaid
-flowchart LR
-  A[五路未命中的可达目标] --> B[路径进束]
-  B --> C[通过桶内截断]
-  C --> D[融合进 300]
-  D --> E[进入 50]
-  E --> F[进入 10]
-  D --> G[新增目标存活]
-  H[被挤掉的旧目标在原排序中的命中] --> J[下游净差]
-  I[共同命中的排序净变化] --> J
-  G --> J
-```
+新增目标即使进入前十，也可能被原命中的流失抵消。上半图沿生成通道追踪单个目标，下半图核对五路和六路在同一批可达点击上的净命中变化。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/figures/hit-flow-dark.png">
+  <img src="docs/figures/hit-flow.png" alt="追踪五路未命中目标从生成路径到前十的去向。前 K 名净命中变化等于新增目标保留数减去五路独有目标保留数，再加共同目标保留数之差。" width="900">
+</picture>
+
+对每个 K，将各请求的净命中变化相加，再除以可达目标总数，得到微平均 Recall@K 的变化。
 
 同时报告可达率、全部点击分母、请求平均、候选不足率、切片贡献和用户级配对 Bootstrap。原曝光列表的内容排序单独报告 AUC、MRR、NDCG，无法推断未曝光文章的真实相关性或线上 CTR。详见[实验矩阵](docs/experiment_design.md)。
 
