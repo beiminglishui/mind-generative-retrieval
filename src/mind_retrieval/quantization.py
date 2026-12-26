@@ -1,5 +1,8 @@
-import itertools, random, hashlib
+import hashlib
+import itertools
+import random
 from collections import Counter
+
 import numpy as np
 import torch
 from torch import nn

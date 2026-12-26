@@ -1,8 +1,10 @@
 """Title and user multi-head self attention with additive pooling."""
 
 from collections import Counter
+
 import torch
 from torch import nn
+
 from .encoding import terms
 from .utils import batches
 

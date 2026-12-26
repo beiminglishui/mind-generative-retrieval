@@ -1,11 +1,14 @@
 """Frozen, content-addressed vectors. No corpus statistics in either encoder."""
 
-import re, sqlite3
+import re
+import sqlite3
 from pathlib import Path
+
 import numpy as np
 import torch
 from sklearn.feature_extraction.text import HashingVectorizer
-from .utils import digest, sha, batches
+
+from .utils import batches, digest, sha
 
 
 def terms(text: str) -> list[str]:
@@ -25,7 +28,7 @@ class Encoder:
                 n_features=self.dim, ngram_range=(1, 2), dtype=np.float32
             )
         else:
-            from transformers import AutoTokenizer, AutoModel
+            from transformers import AutoModel, AutoTokenizer
 
             folder = Path(config["path"])
             if config["backend"] not in ("bge", "e5") or not folder.is_dir():

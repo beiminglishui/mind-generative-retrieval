@@ -1,14 +1,17 @@
 """MIND ingest. Times are naive log clock seconds, independent of machine TZ."""
 
+import json
+import random
 from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from itertools import groupby
-import json, random
 from pathlib import Path
+
 import duckdb
 import pyarrow as pa
 import pyarrow.parquet as pq
+
 from .utils import dump, sha
 
 EPOCH = datetime(1970, 1, 1)

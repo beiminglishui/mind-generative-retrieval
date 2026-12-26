@@ -9,7 +9,7 @@ requires-python = ">=3.11,<3.14"
 dependencies = [
  "torch>=2.6,<3", "transformers==4.57.6", "numpy>=1.26,<2.4",
  "faiss-cpu>=1.9,<2", "lightgbm>=4.5,<5", "pyarrow>=18,<26",
- "duckdb>=1.2,<2", "psutil>=6", "scikit-learn>=1.5"
+ "duckdb>=1.2,<2", "psutil>=6", "sortedcontainers==2.4.0", "scikit-learn>=1.5"
 ]
 
 [project.optional-dependencies]

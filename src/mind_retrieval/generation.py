@@ -1,11 +1,13 @@
 """Weighted supervision and batched three-token search."""
 
 from collections import Counter
+
 import torch
 from torch import nn
 from torch.nn import functional as F
 from torch.nn.utils.rnn import pad_sequence
-from transformers import T5Config, T5ForConditionalGeneration, T5EncoderModel
+from transformers import T5Config, T5EncoderModel, T5ForConditionalGeneration
+
 from .quantization import Vocabulary
 
 

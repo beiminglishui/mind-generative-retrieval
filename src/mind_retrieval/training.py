@@ -2,12 +2,14 @@
 
 import logging
 from pathlib import Path
-import torch
+
 import numpy as np
-from .utils import seed, batches, dump
+import torch
+
 from .generation import Predictor
-from .quantization import RQVAE, Vocabulary
 from .nrms import NRMS
+from .quantization import RQVAE, Vocabulary
+from .utils import batches, dump, seed
 
 
 def fit(model, loss, stream, config: dict, folder: Path, name: str, version: str):
