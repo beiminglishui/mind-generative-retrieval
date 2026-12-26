@@ -61,7 +61,8 @@ def frontier(rows):
 
 
 class Benchmark:
-    def __init__(self, c, seen):
+    def __init__(self, c, seen, ranking_config):
+        self.ranking_config = ranking_config
         self.c = c
         self.seen = seen
         self.timers = {w: Timer(c["device"]) for w in c["beams"]}
@@ -103,7 +104,7 @@ class Benchmark:
                     if use_g:
                         ch["g"] = generate([u], model, "semantic", pool, c, nullcontext)[0][0]
                     ids = fuse(ch, pool.active, c, SIX if use_g else FIVE)
-                    outputs[use_g] = rank(ids, ranker, ch, {}, u, pool, c)
+                    outputs[use_g] = rank(ids, ranker, ch, {}, u, pool, self.ranking_config)
             # Separate pass for component attribution on exactly the same snapshot.
             ch = baseline([u], pool, nrms, c, clock, c["depth"])[0]
             with clock("generation"):

@@ -64,3 +64,13 @@ def test_future_and_current_perturbation(paired):
         for field in ("history", "channels", "rrf", "ranked", "beam"):
             assert x[field] == y[field]
     assert (root / "one/locked.json").read_bytes() == (root / "two/locked.json").read_bytes()
+
+
+def test_resume_is_identical(paired):
+    root, _, expected = paired
+    folder = root / "two"
+    config = json.loads((folder / "manifest.json").read_text(encoding="utf8"))["config"]
+    before = pq.read_table(folder / "targets.parquet")
+    resumed = run(root, folder, config, synthetic=True)
+    assert resumed["groups"] == expected["groups"]
+    assert before.equals(pq.read_table(folder / "targets.parquet"))

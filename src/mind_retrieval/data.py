@@ -164,6 +164,11 @@ def scan(root: Path, out: Path, threshold=0.8) -> dict:
                 except ValueError:
                     qc["bad_request"] += 1
                     continue
+                if q.clicks is not None:
+                    qc["clicked_pairs_before_dedup"] += len(q.clicks)
+                    qc["multiclick_rows"] += int(len(q.clicks) > 1)
+                    qc["no_click_rows"] += int(not q.clicks)
+                qc["missing_history_metadata"] += sum(i not in catalog for i in q.history)
                 qc["missing_metadata"] += sum(i not in catalog for i in q.shown)
                 rows.append(
                     dict(

@@ -14,6 +14,11 @@ def main():
     parser.add_argument("--prepared", type=Path)
     parser.add_argument("--config", type=Path)
     parser.add_argument("--suite", type=Path)
+    parser.add_argument(
+        "--synthetic",
+        action="store_true",
+        help="Label user-specified inputs as synthetic in reports",
+    )
     args = parser.parse_args()
     args.out.mkdir(exist_ok=True, parents=True)
     logging.basicConfig(
@@ -58,7 +63,14 @@ def main():
             and any(k in overrides for k in ("beam", "cap", "fresh"))
         ):
             cfg["grid"] = [{}]
-        r = run(args.root, args.out / name, cfg, args.prepared, demo, args.out / "vectors.db")
+        r = run(
+            args.root,
+            args.out / name,
+            cfg,
+            args.prepared,
+            demo or args.synthetic,
+            args.out / "vectors.db",
+        )
         if name:
             summary[name] = dict(
                 gain=r["gain"],

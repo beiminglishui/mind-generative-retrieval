@@ -9,7 +9,7 @@ import pyarrow.parquet as pq
 
 from .benchmark import Benchmark
 from .evaluation import Evaluation, official
-from .fusion import BASE, FIVE, SIX, fuse
+from .fusion import BASE, FIVE, SIX, fuse, matched
 from .ranking import rank
 from .retrieval import baseline, generate, profile
 from .utils import ratio
@@ -117,7 +117,7 @@ class Holdout:
         self.rankers = rankers
         self.seen, self.system, self.known = seen, system, known
         self.eval = Evaluation()
-        self.bench = Benchmark(self.c, seen)
+        self.bench = Benchmark(self.c, seen, self.fixed)
         self.traces = Traces(folder / "targets.parquet")
         self.path_hits = Counter()
         self.work = Counter()
@@ -157,7 +157,10 @@ class Holdout:
         p = fuse(ch, active, c, FIVE)
         f = fuse(ch, active, c)
         assert list(p.items()) == list(fuse(ch, active, patch(c, {"g": 0})).items())
+        control, shortfall = matched(ch, active, c)
+        self.work["matched_shortfall"] += shortfall
         variants = {
+            "B+ANN-matched": control,
             "B": fuse(ch, active, c, BASE),
             "B-tuned": fuse(ch, active, self.locked["B"], BASE),
             "B-wide": fuse(ch, active, c, BASE, True),
@@ -178,7 +181,7 @@ class Holdout:
         for extra, models in enumerate(self.rankers):
             ranked.append(
                 [
-                    rank(ids, models, ch, d, u, pool, c, bool(extra))
+                    rank(ids, models, ch, d, u, pool, self.fixed, bool(extra))
                     for ids, d in ((p, {}), (f, detail))
                 ]
             )
@@ -186,6 +189,10 @@ class Holdout:
         y = q.clicks
         t = y & active
         self.reasons.update(pool.reason(i) for i in y)
+        self.work["raw_visible_targets"] += sum(
+            i in pool.last and (not pool.window or pool.last[i] >= pool.now - pool.window)
+            for i in y
+        )
         if not self.opportunities:
             self.opportunities.update(active)
         self.opportunities.update(i for i in pool.recent_add if i in active)

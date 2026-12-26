@@ -71,3 +71,15 @@ def test_request_loss():
     single = [m.loss([request(0, "abc", i)], p) for i in "ac"]
     mixed = m.loss([request(0, "abc", "abc"), request(0, "abc", "c")], p)
     torch.testing.assert_close(mixed, (single[0] + 2 * single[1]) / 3)
+
+
+def test_matched_depth(cfg):
+    from mind_retrieval.fusion import matched
+
+    cfg = dict(cfg, depth=2, wide=4)
+    channels = {key: list("abcd") for key in FIVE}
+    expanded, missing = matched(dict(channels, g=["e", "f"]), set("abcdef"), cfg)
+    assert missing == 0 and list(expanded) == list("abc")
+    assert expanded["c"] == pytest.approx(2 / 63)
+    _, missing = matched({key: list("ab") for key in (*FIVE, "g")}, set("ab"), cfg)
+    assert missing == 2

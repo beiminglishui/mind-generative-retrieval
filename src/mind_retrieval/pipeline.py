@@ -79,6 +79,10 @@ def run(root: Path, out: Path, c: dict, prepared=None, synthetic=False, cache=No
         raise ValueError("D2 may tune only the generation channel")
     if min(c[k] for k in ("batch", "depth", "beam", "cap", "decay", "fresh", "epochs")) <= 0:
         raise ValueError("positive limits required")
+    if c["encoder"]["backend"] == "hash" and not synthetic:
+        logging.warning(
+            "Hash encoder selected for user supplied input. Use a frozen semantic encoder for substantive experiments."
+        )
     if not 0 <= c["history"] <= 50 or c["wide"] < c["depth"] or c["hours"] < 0:
         raise ValueError("invalid retrieval limits")
     if c["device"].startswith("cuda") and not torch.cuda.is_available():

@@ -2,6 +2,7 @@
 
 import re
 import sqlite3
+from importlib.metadata import version
 from pathlib import Path
 
 import numpy as np
@@ -46,7 +47,15 @@ class Encoder:
             )
             if self.model.config.hidden_size != self.dim:
                 raise ValueError("encoder width mismatch")
-        self.version = digest([config, files, "template-v1"])
+        self.version = digest(
+            [
+                config,
+                files,
+                "template-v1",
+                sha(Path(__file__)),
+                [version(pkg) for pkg in ("torch", "transformers", "scikit-learn", "tokenizers")],
+            ]
+        )
 
     @torch.inference_mode()
     def encode(self, texts: list[str]) -> np.ndarray:

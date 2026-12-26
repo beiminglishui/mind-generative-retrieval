@@ -26,3 +26,22 @@ def fuse(channels, active, c, names=SIX, wide=False):
         active,
         depth=c["wide"] if wide else c["depth"],
     )
+
+
+def matched(channels: dict, active: set, config: dict) -> tuple[dict, int]:
+    """Give the five original lists up to G's extra raw slots, round-robin."""
+    depth = config["depth"]
+    left = min(len(channels["g"]), depth)
+    limits = {name: min(len(channels[name]), depth) for name in FIVE}
+    while left:
+        before = left
+        for name in FIVE:
+            if limits[name] < len(channels[name]):
+                limits[name] += 1
+                left -= 1
+                if not left:
+                    break
+        if before == left:
+            break
+    expanded = {name: list(islice(channels[name], limit)) for name, limit in limits.items()}
+    return fuse(expanded, active, config, FIVE, True), left
