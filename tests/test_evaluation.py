@@ -1,15 +1,17 @@
 from collections import Counter
+
 import pytest
+
+from mind_retrieval.benchmark import frontier, retention
 from mind_retrieval.evaluation import (
     Evaluation,
-    official,
     bootstrap,
-    routing,
-    funnel,
     decompose,
     effects,
+    funnel,
+    official,
+    routing,
 )
-from mind_retrieval.benchmark import frontier, retention
 
 
 def ranks(s):

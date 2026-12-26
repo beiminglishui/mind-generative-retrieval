@@ -119,7 +119,7 @@ def assignment(semantic: dict, fit: set, vocab: Vocabulary, mode: str, seed: int
 
 
 def diagnostics(
-    paths: dict, vectors: dict, vocab: Vocabulary, fit: set, active: set, seed: int
+    paths: dict, vectors: dict, vocab: Vocabulary, fit: set, active: set, seed: int, seen=None
 ) -> dict:
     from .utils import ratio
 
@@ -144,7 +144,7 @@ def diagnostics(
     pairs = sum(n * (n - 1) for n in sizes)
     ids = sorted(active)
     train = {paths[i] for i in fit}
-    new = active - fit
+    new = active - (fit if seen is None else seen)
     return dict(
         levels=levels,
         prefix_load=[dict(Counter(str(paths[i][:j]) for i in active)) for j in (1, 2)],

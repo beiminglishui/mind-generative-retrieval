@@ -1,15 +1,17 @@
 """Frozen-candidate comparisons, D2 selection, and D3 target tracing."""
 
+import json
 from collections import Counter
 from contextlib import nullcontext
-import json
+
 import pyarrow as pa
 import pyarrow.parquet as pq
-from .fusion import BASE, FIVE, SIX, fuse
-from .retrieval import generate, profile, baseline
-from .evaluation import official, Evaluation
-from .ranking import rank
+
 from .benchmark import Benchmark
+from .evaluation import Evaluation, official
+from .fusion import BASE, FIVE, SIX, fuse
+from .ranking import rank
+from .retrieval import baseline, generate, profile
 from .utils import ratio
 
 
@@ -110,6 +112,7 @@ class Holdout:
     def __init__(self, locked, heads, rankers, seen, system, known, folder):
         self.locked = locked
         self.c = locked["six"]
+        self.fixed = locked["mechanism"]
         self.heads = heads
         self.rankers = rankers
         self.seen, self.system, self.known = seen, system, known
@@ -127,13 +130,18 @@ class Holdout:
         users = [profile(q.history, pool) for q in rows]
         base = baseline(users, pool, nrms, self.c, nullcontext)
         generations = {
-            key: generate(users, model, name, pool, self.c, nullcontext)
+            key: generate(users, model, name, pool, self.fixed, nullcontext)
             for key, (name, model) in self.heads.items()
         }
         model = self.heads["semantic_ar"][1]
+        generations["main"] = (
+            generations["semantic_ar"]
+            if self.c == self.fixed
+            else generate(users, model, "semantic", pool, self.c, nullcontext)
+        )
         for w in self.c["beams"]:
             generations[f"beam_{w}"] = (
-                generations["semantic_ar"]
+                generations["main"]
                 if w == self.c["beam"]
                 else generate(users, model, "semantic", pool, dict(self.c, beam=w), nullcontext)
             )
@@ -144,13 +152,11 @@ class Holdout:
     def request(self, q, u, ch, generated, pool):
         c = self.c
         active = pool.active
-        g, detail, stats, beam = generated["semantic_ar"]
+        g, detail, stats, beam = generated["main"]
         ch = dict(ch, g=g)
         p = fuse(ch, active, c, FIVE)
         f = fuse(ch, active, c)
-        assert p == fuse(ch, active, patch(c, {"g": 0})) and list(p) == list(
-            fuse(ch, active, patch(c, {"g": 0}))
-        )
+        assert list(p.items()) == list(fuse(ch, active, patch(c, {"g": 0})).items())
         variants = {
             "B": fuse(ch, active, c, BASE),
             "B-tuned": fuse(ch, active, self.locked["B"], BASE),
@@ -160,11 +166,14 @@ class Holdout:
             "B+ANN-wide": fuse(ch, active, c, FIVE, True),
             "B+G": fuse(ch, active, c, BASE + ("g",)),
             "B+ANN+G": f,
-            "G": g,
+            "G": dict(list(g.items())[:300]),
             "ANN": dict(list(ch["ann"].items())[: c["depth"]]),
         }
         for name, (cand, _, _, _) in generated.items():
-            variants[name] = f if name == "semantic_ar" else fuse(dict(ch, g=cand), active, c)
+            if name == "main":
+                continue
+            cfg = self.fixed if name in self.heads else c
+            variants[name] = fuse(dict(ch, g=cand), active, cfg)
         ranked = []
         for extra, models in enumerate(self.rankers):
             ranked.append(
@@ -177,14 +186,24 @@ class Holdout:
         y = q.clicks
         t = y & active
         self.reasons.update(pool.reason(i) for i in y)
-        self.opportunities.update(active) if getattr(self, "last_tick", None) != pool.now else None
-        self.last_tick = pool.now
+        if not self.opportunities:
+            self.opportunities.update(active)
+        self.opportunities.update(i for i in pool.recent_add if i in active)
         for j, outputs in enumerate(ranked):
             for key, out in zip(("p", "f"), outputs):
                 for k in (50, 10):
                     self.cross[f"{j}_{key}_{k}"] += len(t.intersection(out[k]))
                 self.coverage[key].update(out[300])
         self.work.update(stats)
+        self.work.update(
+            five_raw=sum(min(c["depth"], len(ch[k])) for k in FIVE),
+            six_raw=sum(min(c["depth"], len(ch[k])) for k in SIX),
+            five_wide_raw=sum(len(ch[k]) for k in FIVE),
+        )
+        ann = variants["ANN"].keys()
+        self.work.update(
+            ann_g_overlap=len(ann & g.keys()), ann_g_target_overlap=len(t & ann & g.keys())
+        )
         for key, (_, _, _, b) in generated.items():
             paths = {path for path, _ in b}
             mapping = pool.paths[self.heads[key][0] if key in self.heads else "semantic"]
@@ -202,7 +221,7 @@ class Holdout:
         }
         for name, v in official(scores, y).items():
             if v is not None:
-                self.eval.official[name].append(v)
+                self.eval.official[name].update(total=v, valid=1)
         obj = dict(history=q.history, beam=beam, work=stats, targets={})
         for i in sorted(y):
             obj["targets"][i] = dict(
@@ -238,6 +257,22 @@ class Holdout:
                 k: ratio(len(v), len(self.opportunities)) for k, v in self.coverage.items()
             },
         )
+        if n:
+            h = r["groups"]
+            r["nonadditivity"] = (
+                h["B+ANN"]["hits"] + h["B+G"]["hits"] - h["B"]["hits"] - h["B+ANN+G"]["hits"]
+            ) / n
+            if len(self.rankers) > 1:
+                r["ranker_interaction"] = {
+                    k: (
+                        self.cross[f"1_f_{k}"]
+                        - self.cross[f"1_p_{k}"]
+                        - self.cross[f"0_f_{k}"]
+                        + self.cross[f"0_p_{k}"]
+                    )
+                    / n
+                    for k in (50, 10)
+                }
         for known in (True, False):
             ids = {
                 i

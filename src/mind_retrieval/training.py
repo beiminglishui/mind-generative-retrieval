@@ -98,7 +98,7 @@ def fit(model, loss, stream, config: dict, folder: Path, name: str, version: str
     return model.eval().requires_grad_(False)
 
 
-def upstream(c, folder, version, stream, articles, vectors, fit_ids, val_ids):
+def upstream(c, folder, version, stream, articles, vectors, fit_ids, val_ids, lex_ids):
     seed(c["seed"])
     vocab = Vocabulary(c["books"])
     rq = RQVAE(c["encoder"]["dim"], c["latent"], c["books"], c["update"]).to(c["device"])
@@ -122,7 +122,7 @@ def upstream(c, folder, version, stream, articles, vectors, fit_ids, val_ids):
     for keys in batches(sorted(vectors), c["batch"]):
         semantic.update(zip(keys, map(vocab.tokens, rq.quantize(tensor(keys)).tolist())))
     seed(c["seed"])
-    nrms = NRMS(articles, fit_ids, c["width"])
+    nrms = NRMS(articles, lex_ids, c["width"])
     dump(folder / "lexicon.json", nrms.lex)
     fit(nrms, nrms.loss, stream, c, folder, "nrms", version)
     return vocab, rq, semantic, nrms

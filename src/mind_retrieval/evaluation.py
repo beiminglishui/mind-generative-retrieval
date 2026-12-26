@@ -1,8 +1,10 @@
 """Target-level paired attribution. All hit counts stay integral until reporting."""
 
 from collections import Counter, defaultdict
-from math import log2, isclose
+from math import isclose, log2
+
 import numpy as np
+
 from .utils import ratio
 
 FACTORS = ["random_flat", "random_ar", "semantic_flat", "semantic_ar"]
@@ -81,8 +83,10 @@ def bootstrap(users: dict, rounds: int, seed: int) -> dict:
     """Resample user sufficient statistics jointly, using ratio of sums per draw."""
     if not users or not rounds:
         return {}
-    names = sorted(set().union(*(u.keys() for u in users.values())))
-    matrix = np.array([[row.get(n, 0) for n in names] for row in users.values()], dtype=np.int64)
+    names = sorted({name for row in users.values() for name in row})
+    matrix = np.empty((len(users), len(names)), dtype=np.int64)
+    for j, row in enumerate(users.values()):
+        matrix[j] = [row.get(n, 0) for n in names]
     rng = np.random.default_rng(seed)
     draws = defaultdict(list)
     for _ in range(rounds):
@@ -112,7 +116,7 @@ class Evaluation:
         self.slices = defaultdict(Counter)
         self.users = defaultdict(Counter)
         self.route = Counter()
-        self.official = defaultdict(list)
+        self.official = defaultdict(Counter)
         self.stages = defaultdict(Counter)
         self.funnel = Counter()
 
@@ -224,7 +228,8 @@ class Evaluation:
             stages={},
             funnel={},
             official={
-                k: dict(mean=ratio(sum(v), len(v)), valid=len(v)) for k, v in self.official.items()
+                k: dict(mean=ratio(v["total"], v["valid"]), valid=v["valid"])
+                for k, v in self.official.items()
             },
         )
         for name, r in self.groups.items():

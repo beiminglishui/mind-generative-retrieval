@@ -1,6 +1,9 @@
-import argparse, json, logging
+import argparse
+import json
+import logging
 from pathlib import Path
-from .data import synthetic, scan
+
+from .data import scan, synthetic
 
 
 def main():
@@ -35,16 +38,19 @@ def main():
     from .pipeline import run
 
     default = "configs/demo.json" if demo else "configs/large.json"
-    c = json.loads((args.config or Path(default)).read_text())
+    c = json.loads((args.config or Path(default)).read_text(encoding="utf-8-sig"))
     runs = {"": {}}
     if args.action == "suite":
         if not args.suite:
             parser.error("provide --suite")
-        runs = json.loads(args.suite.read_text())
+        runs = json.loads(args.suite.read_text(encoding="utf-8-sig"))
         if not args.prepared:
             args.prepared = args.out / "prepared"
             scan(args.root, args.prepared)
+    summary = {}
     for name, overrides in runs.items():
+        if name and (Path(name).name != name or name in (".", "..")):
+            parser.error("invalid suite name")
         cfg = {**c, **overrides}
         if (
             name
@@ -53,6 +59,16 @@ def main():
         ):
             cfg["grid"] = [{}]
         r = run(args.root, args.out / name, cfg, args.prepared, demo, args.out / "vectors.db")
+        if name:
+            summary[name] = dict(
+                gain=r["gain"],
+                seed=cfg["seed"],
+                version=r["version"],
+                stages={k: v["gain"] for k, v in r["stages"].items()},
+            )
+            from .utils import dump
+
+            dump(args.out / "summary.json", summary)
         print(args.out / name / "report.json", r["counts"], "delta", r["gain"])
 
 

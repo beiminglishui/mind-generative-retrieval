@@ -1,8 +1,10 @@
 import json
-import pytest
+
 import pyarrow.parquet as pq
-from mind_retrieval.pipeline import run
+import pytest
+
 from mind_retrieval.data import synthetic
+from mind_retrieval.pipeline import run
 
 
 @pytest.fixture(scope="module")

@@ -1,0 +1,118 @@
+{
+  "reference": {
+    "grid": [
+      {}
+    ]
+  },
+  "no_trie": {
+    "grid": [
+      {}
+    ],
+    "trie": false
+  },
+  "no_entity": {
+    "grid": [
+      {}
+    ],
+    "score": [
+      0.1,
+      1,
+      0,
+      0.2
+    ]
+  },
+  "no_recency": {
+    "grid": [
+      {}
+    ],
+    "score": [
+      0.1,
+      1,
+      0.3,
+      0
+    ]
+  },
+  "balanced": {
+    "grid": [
+      {}
+    ],
+    "books": [
+      16,
+      16,
+      16
+    ]
+  },
+  "cap5": {
+    "grid": [
+      {}
+    ],
+    "cap": 5
+  },
+  "cap20": {
+    "grid": [
+      {}
+    ],
+    "cap": 20
+  },
+  "history10": {
+    "grid": [
+      {}
+    ],
+    "history": 10
+  },
+  "window6": {
+    "grid": [
+      {}
+    ],
+    "hours": 6
+  },
+  "window48": {
+    "grid": [
+      {}
+    ],
+    "hours": 48
+  },
+  "all_history": {
+    "grid": [
+      {}
+    ],
+    "hours": 0
+  },
+  "beam5": {
+    "grid": [
+      {}
+    ],
+    "beam": 5
+  },
+  "beam10": {
+    "grid": [
+      {}
+    ],
+    "beam": 10
+  },
+  "beam50": {
+    "grid": [
+      {}
+    ],
+    "beam": 50
+  },
+  "score200": {
+    "grid": [
+      {}
+    ],
+    "exact": 200
+  },
+  "score1000": {
+    "grid": [
+      {}
+    ],
+    "exact": 1000
+  },
+  "hnsw": {
+    "grid": [
+      {}
+    ],
+    "hnsw": 32,
+    "ef": 512
+  }
+}

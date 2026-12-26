@@ -130,7 +130,7 @@ def scan(root: Path, out: Path, threshold=0.8) -> dict:
     db = duckdb.connect()
     db.execute("SET memory_limit='2GB'")
     db.execute("SET threads=2")
-    db.execute("SET preserve_insertion_order=false")
+    db.execute("SET preserve_insertion_order=true")
     for part in ("train", "dev", "test"):
         base = root / part
         if part == "test" and not base.exists():

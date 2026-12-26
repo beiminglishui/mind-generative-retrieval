@@ -1,15 +1,16 @@
-import pytest
 import numpy as np
+import pytest
 import torch
-from mind_retrieval.quantization import Residual, RQVAE, Vocabulary, assignment
-from mind_retrieval.generation import Predictor, targets, history, beam_search
-from mind_retrieval.indexing import Trie, VectorIndex
-from mind_retrieval.retrieval import profile, select
-from mind_retrieval.nrms import NRMS
-from mind_retrieval.fusion import rrf
-from mind_retrieval.encoding import Encoder
-from mind_retrieval.training import fit
 from conftest import request
+
+from mind_retrieval.encoding import Encoder
+from mind_retrieval.fusion import rrf
+from mind_retrieval.generation import Predictor, beam_search, history, targets
+from mind_retrieval.indexing import Trie, VectorIndex
+from mind_retrieval.nrms import NRMS
+from mind_retrieval.quantization import RQVAE, Residual, Vocabulary, assignment
+from mind_retrieval.retrieval import profile, select
+from mind_retrieval.training import fit
 
 
 def test_residual():

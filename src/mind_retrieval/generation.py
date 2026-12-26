@@ -39,6 +39,10 @@ class Predictor(nn.Module):
             eos_token_id=None,
             use_cache=False,
         )
+        if not ar:
+            # Reinvest decoder budget in the encoder FFN after paying for a dense leaf head.
+            extra = 16 * layers * width**2 - len(vocab.paths) * (width + 1)
+            config.d_ff = max(width, config.d_ff + round(extra / (2 * layers * width)))
         self.model = T5ForConditionalGeneration(config) if ar else T5EncoderModel(config)
         if not ar:
             self.head = nn.Linear(width, len(vocab.paths))

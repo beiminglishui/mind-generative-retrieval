@@ -1,9 +1,11 @@
 from collections import Counter
 from datetime import timedelta
+
 import pytest
-from mind_retrieval.data import EPOCH, parse, news, requests, scan, synthetic, windows
-from mind_retrieval.experiment import target_slices
 from conftest import request
+
+from mind_retrieval.data import EPOCH, news, parse, requests, scan, synthetic, windows
+from mind_retrieval.experiment import target_slices
 
 
 def test_mind_format():

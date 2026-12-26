@@ -37,3 +37,9 @@ cache/
 *.pyc
 *简历*
 *复习书*
+*.f32
+*.labels
+*.snapshot.json
+*.sqlite*
+*.jsonl
+*.tmp

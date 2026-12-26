@@ -112,6 +112,8 @@ class BM25:
         self.total = 0
         self.words = {i: Counter(terms(a.text())) for i, a in articles.items()}
         self.cache = {}
+        self.slots = {}
+        self.ids = []
 
     def update(self, add, remove):
         for i in remove:
@@ -122,6 +124,9 @@ class BM25:
                     del self.postings[w]
                 self.cache.pop(w, None)
         for i in add:
+            if i not in self.slots:
+                self.slots[i] = len(self.ids)
+                self.ids.append(i)
             self.length[i] = sum(self.words[i].values())
             self.total += self.length[i]
             for w, n in self.words[i].items():
@@ -141,19 +146,24 @@ class BM25:
             if w in self.postings
         }
         selected = sorted(idf, key=lambda w: -idf[w] * math.log1p(query[w]))[:limit]
-        scores = Counter()
+        scores = np.zeros(len(self.ids), dtype=np.float32)
         for w in selected:
             if w not in self.cache:
                 doc = self.postings[w]
                 self.cache[w] = (
-                    list(doc),
+                    np.array([self.slots[i] for i in doc], dtype=np.int32),
                     np.fromiter(doc.values(), dtype=np.float32),
                     np.array([self.length[i] for i in doc], np.float32),
                 )
             ids, tf, lens = self.cache[w]
             values = idf[w] * tf * 2.2 / (tf + 1.2 * (0.25 + 0.75 * lens * n / self.total))
-            scores.update(dict(zip(ids, values.tolist())))
-        return dict(scores.most_common(k))
+            scores[ids] += values
+        matched = np.flatnonzero(scores)
+        if len(matched) > k:
+            cutoff = np.partition(scores[matched], -k)[-k]
+            matched = matched[scores[matched] >= cutoff]
+        best = sorted(matched, key=lambda j: (-scores[j], self.ids[j]))[:k]
+        return {self.ids[j]: float(scores[j]) for j in best}
 
 
 class Pool:
@@ -178,6 +188,7 @@ class Pool:
         self.now = None
         self.closed = True
         self.entered = set()
+        self.recent_add = []
         self._rank = defaultdict(SortedList)
         self.keys = {}
 
@@ -240,6 +251,7 @@ class Pool:
                 if self.window:
                     self.queue.append((self.now + self.window, i, self.versions[i]))
         self.clicks.update(clicks)
+        self.recent_add = add
         self.maintain(add, [])
         if len(self.queue) > 4 * len(self.active) + 1024:
             self.queue = deque(e for e in self.queue if self.versions[e[1]] == e[2])
@@ -272,6 +284,8 @@ class Pool:
             return "missing"
         if i not in self.first:
             return "first"
+        if i not in self.active and (not self.window or self.now - self.last[i] <= self.window):
+            return "missing"
         return "active" if i in self.active else "expired"
 
     def snapshot(self, path: Path, version: str):
@@ -302,6 +316,13 @@ class Pool:
         self.clicks = Counter(self.clicks)
         self.versions = Counter(self.versions)
         self.maintain(obj["active"], [])
+        # Preserve FAISS insertion order for tied inner products.
+        for index in (self.ann, self.nr):
+            index.reset()
+            index.ids = obj["active"].copy()
+            index.stored = set(index.ids)
+            if index.ids:
+                index.index.add(np.stack([index.vectors[i] for i in index.ids]))
         self.entered = set(obj["entered"])
         for name, ids in obj["order"].items():
             trie = self.tries[name] = Trie()

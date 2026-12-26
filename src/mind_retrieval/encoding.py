@@ -19,6 +19,7 @@ class Encoder:
     def __init__(self, config: dict, cache: Path, device: str):
         self.c = config
         self.device = device
+        self.hits = self.misses = 0
         self.db = sqlite3.connect(cache)
         self.db.execute("create table if not exists vectors(key text primary key,v blob)")
         self.dim = config["dim"]
@@ -70,8 +71,10 @@ class Encoder:
                 key = digest([self.version, text])
                 row = self.db.execute("select v from vectors where key=?", (key,)).fetchone()
                 if row:
+                    self.hits += 1
                     out[i] = np.frombuffer(row[0], dtype="float32")
                 else:
+                    self.misses += 1
                     todo[i] = (key, text)
             if todo:
                 for i, v in zip(todo, self.encode([x[1] for x in todo.values()]), strict=True):

@@ -1,10 +1,12 @@
 import json
 from pathlib import Path
+
+import faiss
 import numpy as np
 import pytest
 import torch
-import faiss
-from mind_retrieval.data import Request, Article
+
+from mind_retrieval.data import Article, Request
 from mind_retrieval.indexing import Pool
 
 torch.set_num_threads(1)

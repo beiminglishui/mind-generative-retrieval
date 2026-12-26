@@ -27,7 +27,9 @@ class Samples:
         self.file = self.path.open("wb")
         self.extra = extra
         self.groups = []
-        self.width = 20 if extra else 16
+        self.width = 19 if extra else 15
+        self.labels = self.path.with_suffix(".labels")
+        self.target = self.labels.open("wb")
 
     def collect(self, q, candidates, channels, detail, u, pool, c):
         shown = set(q.shown)
@@ -36,11 +38,13 @@ class Samples:
         if not 0 < sum(y) < len(y):
             return
         x = features(ids, channels, detail, u, pool, c, self.extra)
-        np.column_stack((x, y)).astype("float32").tofile(self.file)
+        x.tofile(self.file)
+        np.asarray(y, dtype=np.float32).tofile(self.target)
         self.groups.append(len(ids))
 
     def train(self, c):
         self.file.close()
+        self.target.close()
         if not self.groups:
             raise ValueError("no D1 labeled groups with both classes")
         data = np.memmap(self.path, mode="r", dtype="float32").reshape(-1, self.width)
@@ -59,7 +63,9 @@ class Samples:
         # Both train on complete logged groups. Different truncation levels.
         models = []
         for k in (50, 10):
-            ds = lgb.Dataset(data[:, :-1], label=data[:, -1], group=self.groups)
+            ds = lgb.Dataset(
+                data, label=np.memmap(self.labels, mode="r", dtype="float32"), group=self.groups
+            )
             model = lgb.train(
                 dict(params, lambdarank_truncation_level=k + 3), ds, num_boost_round=c["rounds"]
             )
