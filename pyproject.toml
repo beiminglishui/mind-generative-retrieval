@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mind-generative-retrieval"
+version = "0.1.0"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+ "torch>=2.6,<3", "transformers==4.57.6", "numpy>=1.26,<2.4",
+ "faiss-cpu>=1.9,<2", "lightgbm>=4.5,<5", "pyarrow>=18,<26",
+ "duckdb>=1.2,<2", "psutil>=6", "scikit-learn>=1.5"
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8", "ruff>=0.12"]
+[project.scripts]
+mind = "mind_retrieval.cli:main"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+
