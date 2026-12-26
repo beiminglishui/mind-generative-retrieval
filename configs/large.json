@@ -1,0 +1,106 @@
+{
+  "seed": 17,
+  "device": "cuda",
+  "threads": 1,
+  "amp": true,
+  "cuts": [
+    0.45,
+    0.55,
+    0.8
+  ],
+  "history": 50,
+  "encoder": {
+    "backend": "bge",
+    "path": "models/bge-base-en-v1.5",
+    "dim": 768,
+    "length": 192
+  },
+  "confidence": 0.8,
+  "batch": 32,
+  "epochs": 10,
+  "patience": 3,
+  "lr": 0.0005,
+  "width": 128,
+  "layers": 2,
+  "books": [
+    32,
+    16,
+    8
+  ],
+  "latent": 64,
+  "commit": 0.25,
+  "update": "gradient",
+  "hours": 24,
+  "decay": 8,
+  "hnsw": 0,
+  "ef": 256,
+  "query_terms": 24,
+  "beam": 20,
+  "trie": true,
+  "cap": 10,
+  "scan": 1200,
+  "exact": 500,
+  "scan_order": "recent_entry",
+  "fresh": 12,
+  "score": [
+    0.1,
+    1,
+    0.3,
+    0.2
+  ],
+  "weights": {
+    "pop": 1,
+    "category": 1,
+    "bm25": 1,
+    "nrms": 1,
+    "ann": 1,
+    "g": 1
+  },
+  "depth": 300,
+  "wide": 600,
+  "rounds": 120,
+  "min_leaf": 30,
+  "synergy": true,
+  "permutations": [
+    41,
+    53
+  ],
+  "bootstrap": 1000,
+  "beams": [
+    5,
+    10,
+    20,
+    50
+  ],
+  "warmup": 50,
+  "measure": 1000,
+  "grid": [
+    {},
+    {
+      "beam": 10,
+      "cap": 8,
+      "fresh": 6,
+      "g": 0.65
+    },
+    {
+      "beam": 20,
+      "cap": 5,
+      "fresh": 24,
+      "g": 1.25
+    }
+  ],
+  "retune": [
+    {},
+    {
+      "bm25": 1.4,
+      "pop": 0.6,
+      "ann": 1.2
+    },
+    {
+      "category": 0.7,
+      "nrms": 1.4,
+      "ann": 0.8
+    }
+  ],
+  "trace": "targets"
+}

@@ -1,0 +1,105 @@
+{
+  "seed": 17,
+  "device": "cpu",
+  "threads": 1,
+  "amp": false,
+  "cuts": [
+    0.45,
+    0.55,
+    0.8
+  ],
+  "history": 50,
+  "encoder": {
+    "backend": "hash",
+    "dim": 64,
+    "length": 128
+  },
+  "confidence": 0.8,
+  "batch": 16,
+  "epochs": 2,
+  "patience": 2,
+  "lr": 0.002,
+  "width": 24,
+  "layers": 1,
+  "books": [
+    4,
+    4,
+    4
+  ],
+  "latent": 12,
+  "commit": 0.25,
+  "update": "gradient",
+  "hours": 24,
+  "decay": 8,
+  "hnsw": 0,
+  "ef": 256,
+  "query_terms": 24,
+  "beam": 20,
+  "trie": true,
+  "cap": 10,
+  "scan": 1200,
+  "exact": 500,
+  "scan_order": "recent_entry",
+  "fresh": 12,
+  "score": [
+    0.1,
+    1,
+    0.3,
+    0.2
+  ],
+  "weights": {
+    "pop": 1,
+    "category": 1,
+    "bm25": 1,
+    "nrms": 1,
+    "ann": 1,
+    "g": 1
+  },
+  "depth": 300,
+  "wide": 450,
+  "rounds": 8,
+  "min_leaf": 3,
+  "synergy": true,
+  "permutations": [
+    41,
+    53
+  ],
+  "bootstrap": 100,
+  "beams": [
+    5,
+    10,
+    20,
+    50
+  ],
+  "warmup": 2,
+  "measure": 12,
+  "grid": [
+    {},
+    {
+      "beam": 10,
+      "cap": 8,
+      "fresh": 6,
+      "g": 0.65
+    },
+    {
+      "beam": 20,
+      "cap": 5,
+      "fresh": 24,
+      "g": 1.25
+    }
+  ],
+  "retune": [
+    {},
+    {
+      "bm25": 1.4,
+      "pop": 0.6,
+      "ann": 1.2
+    },
+    {
+      "category": 0.7,
+      "nrms": 1.4,
+      "ann": 0.8
+    }
+  ],
+  "trace": "full"
+}
